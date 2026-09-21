@@ -2,7 +2,7 @@
 dofile('./edition/functionPG.lua');
 
 local EEP_VERSION = "1.2"
-local EET_VERSION = "1.25"
+local EET_VERSION = "1.26"
 
 function OnSendJson()
 	local impulse = 'START';
@@ -694,7 +694,7 @@ function OnSaisieDlg1()
 
 	tbh:Bind(eventType.MENU, 
 		function(evt) 
-			url = 'https://agilsport.fr/bta_alpin/tuto/Calcul_EET_en_ligne.pdf';
+			local url = app.GetPath()..app.GetPathSeparator()..'res'..app.GetPathSeparator()..'Tuto_EET_en_ligne.pdf';
 			app.LaunchDefaultBrowser(url);
 		end, 
 		btnTuto)
