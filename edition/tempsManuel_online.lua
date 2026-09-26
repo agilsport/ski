@@ -1,8 +1,8 @@
 -- Calcul d'un temps manuel (avec 10 avant ou avec décalage)
 dofile('./edition/functionPG.lua');
 
-local EEP_VERSION = "1.2"
-local EET_VERSION = "1.26"
+local EEP_VERSION = "1.3"
+local EET_VERSION = "1.27"
 
 function OnSendJson()
 	local impulse = 'START';
@@ -327,6 +327,10 @@ function Write_json_to_send()
     if not f then
         return false, err
     end
+	-- if TM.calcul_id:len() > 0 then
+		-- adv.Alert(table.ToStringJSON(TM.document, false));
+	-- end
+
     local ok, err = f:write(table.ToStringJSON(TM.document, false))
     f:close()
     if not ok then
@@ -455,15 +459,16 @@ function ReadRetour(chaine)
 		local ok, err = Write_json(
 			TM.calcul_id
 		)		
-        if not ok then
-            adv.Alert(
-                "Le calcul a été accepté.\n\n" ..
-                "Calculation ID : " ..
-                TM.calcul_id ..
-                "\n\nLa sauvegarde locale a échoué.\n" ..
-                tostring(err)
-            )
-        end
+		if not ok then
+			adv.Alert(
+				"Le calcul a été accepté.\n\n" ..
+				"Calculation ID : " ..
+				TM.calcul_id ..
+				"\n\nLa sauvegarde locale a échoué.\n" ..
+				tostring(err)
+			)
+		end
+
     elseif tRetour.status == "warning" then
         if strmessage == "" then
             strmessage = "Le calcul contient des avertissements."
@@ -617,6 +622,11 @@ function OnSaisieDlg1()
 			else
 				tbh:EnableTool(btnVisu:GetId(), false);
 			end
+			if calculation_id:len() > 0 then
+				dlgPage1:GetWindowName('mode'):Enable(false);
+			else
+				dlgPage1:GetWindowName('mode'):Enable(true);
+			end
 		end,  
 		dlgPage1:GetWindowName('calcul_id'));
 
@@ -760,10 +770,11 @@ end
 
 function SetData()
 	local bolOK = true;
+	local tAimpulsions = {};
 	local origine = string.sub(TM.impulsion,1,1);
 	-- on charge les données
 	local cmd = "SELECT * From Resultat_Chrono Where Code_evenement = "..params.code_evenement..' AND Code_manche = '..TM.code_manche..
-		" AND Origine = '"..origine.."' AND ABS(Dossard) > 0";
+		" AND Origine = '"..origine.."' AND ABS(Dossard) > 0 AND Heure > 0 Order BY Heure";
 	base:TableLoad(tResultat_Chrono, cmd);
 	if tResultat_Chrono:GetNbRows() == 0 then
 		local msg = "Le chronométrage n'a pas été réalisé en base de temps.\nLe calcul en ligne est impossible.";
@@ -775,8 +786,11 @@ function SetData()
 		if r and r >= 0 then
 			tResultat_Chrono:RemoveRowAt(r);
 		end
+		for i = 0, tResultat_Chrono:GetNbRows() -1 do
+			local dossard = tResultat_Chrono:GetCell('Dossard', i);
+			tAimpulsions[dossard] = {};
+		end
 	end
-
 	if origine == 'A' then
 		local tDossardDQP = GetDqp(origine);
 		if #tDossardDQP > 0 then
@@ -807,28 +821,7 @@ function SetData()
 	end
 	local nb_references = 0;
 	local limite = 10;
-	if TM.et then	-- system B toutes les impulsions sont là
-		limite = 11
-		for i = TM.row_et, 0, -1 do
-			tResultat_Chrono:SetCell('Reserve', i, 1);
-			nb_references = nb_references + 1;
-			if nb_references >= limite then
-				break;
-			end
-		end
-		if nb_references < limite then
-			for i = TM.row_et + 1 , tResultat_Chrono:GetNbRows() -1 do
-				tResultat_Chrono:SetCell('Reserve', i, 1);
-				local dossard = tResultat_Chrono:GetCell('Dossard', i);
-				if dossard ~= TM.dossard then
-					nb_references = nb_references + 1;
-				end
-				if nb_references >= limite then
-					break;
-				end
-			end
-		end
-	else	-- system A il manque l'impulsion pour TM.dossard
+	if TM.calcul_id:len() == 0 then
 		for i = TM.row_precedent, 0, -1 do
 			tResultat_Chrono:SetCell('Reserve', i, 1);
 			nb_references = nb_references + 1;
@@ -845,9 +838,9 @@ function SetData()
 				end
 			end
 		end
+		local filter = '$(Reserve):In(1)';
+		tResultat_Chrono:Filter(filter, true);
 	end
-	local filter = '$(Reserve):In(1)';
-	tResultat_Chrono:Filter(filter, true);
 
 	-- for i = 0, tResultat_Chrono:GetNbRows() -1 do
 		-- adv.Alert('il reste le dossard : '..tResultat_Chrono:GetCell('Dossard', i)..', Heure = '..tResultat_Chrono:GetCell('Heure', i, params.fmt));
@@ -868,7 +861,7 @@ function main(params_c)
 	params.code_manche = 1;
 	params.nb_manche = 1;
 	params.fmt = "%2h:%2m:%2s.%3f";
-	script_version = "2027.04"; 
+	script_version = "2027.06"; 
 	indice_return = 16;
 	local url = 'https://agilsport.fr/bta_alpin/versionsPG.txt'
 	version = curl.AsyncGET(wnd.GetParentFrame(), url);
