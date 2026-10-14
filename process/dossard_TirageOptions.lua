@@ -35,6 +35,73 @@ function SetupDefault(evt)
 	OnSetup(selection, true)
 end
 
+function randomFloat(a, b)
+    return a + (b - a) * math.random()
+end
+
+function BuildTableTirageFinale(row_first, row_last, rang_tirage, bib_first, shuffle);
+	-- adv.Alert('BuildTableTirage row_first = '..tostring(row_first)..', row_last = '..tostring(row_last)..', rang_tirage = '..tostring(rang_tirage)..', bib_first = '..tostring(bib_first)..', shuffle = '..tostring(shuffle));
+	tResultat_Copy = tResultat:Copy();
+	ReplaceTableEnvironnement(tResultat_Copy, '_Resultat_Copy');
+	shuffle = shuffle or false;
+	if rang_tirage then
+		bib_first = rang_tirage;
+		row_first = rang_tirage -1;
+	end
+	
+	row_first = row_first or 0;
+	row_last = row_last or tResultat:GetNbRows() -1;
+	if row_last < 0 then
+		row_last = tResultat:GetNbRows() -1;
+	end
+	bib_first = bib_first or 1;
+	if rang_tirage then
+		for row = tResultat_Copy:GetNbRows() -1, 0, -1 do
+			local rang = tResultat_Copy:GetCellInt('Rang', row);
+			if rang ~= rang_tirage then
+				tResultat_Copy:RemoveRowAt(row);
+			end
+		end
+		row_last = row_first + tResultat_Copy:GetNbRows() -1;
+	end
+	-- row_first = 49, row_last = 78, rang_tirage = false, bib_first = 50	
+	params.tableDossards1 = {};
+	local bib = bib_first;
+	for row = row_first, row_last do
+		table.insert(params.tableDossards1, bib);
+		bib = bib + 1;
+	end
+	if shuffle then
+		params.tableDossards1 = Shuffle(params.tableDossards1);
+	end
+	tTableTirage1:RemoveAllRows();
+	local rang_fictif = 0;
+	for row = 1, #params.tableDossards1 do
+		local aleatoire = randomFloat(1, 2);
+		local new_row1 = tTableTirage1:AddRow();
+		tTableTirage1:SetCell('Row', new_row1, row);	-- setCell du rang fictif en lien avec  params.tableDossards1
+		tTableTirage1:SetCell('Aleatoire', new_row1, aleatoire);
+	end
+	
+	tTableTirage1:OrderRandom('Aleatoire');
+	for row = 0, tTableTirage1:GetNbRows() -1 do
+		local row_coureur = row + row_first;
+		local rang_fictif = tTableTirage1:GetCellInt('Row', row);
+		local code_coureur = tResultat:GetCell('Code_coureur', row_coureur);
+		local identite = tResultat:GetCell('Nom', row_coureur)..' '..tResultat:GetCell('Prenom', row_coureur);
+		local dossard = params.tableDossards1[rang_fictif];
+		if tResultat_Copy:GetCellInt('Dossard', row) == 0 then
+			tResultat_Copy:SetCell('Dossard', row, dossard);
+			tResultat:SetCell('Dossard', row_coureur, dossard);
+			-- local cmd = 'Update Resultat Set Dossard = '..dossard;
+			if rang_tirage then
+				tResultat_Copy:SetCell('Rang', row, rang_tirage);
+				tResultat:SetCell('Rang', row_coureur, rang_tirage);
+				-- cmd = cmd..', Rang = '..rang_tirage;
+			end
+		end
+	end
+end
 
 function CreateXMLConfig()
 	xml_config = "./process/dossard_TirageOptions_config_defaut.xml";
@@ -872,6 +939,41 @@ function OnTirageManche2Special()
 	end
 end
 
+function SetFinaleU16(sexe)
+	base:TableLoad(tResultat, 'Select * From Resultat Where Code_evenement = '..params.code_evenement);
+	for i = 0, tResultat:GetNbRows() -1 do
+		tResultat:SetCell('Groupe',i , '2');
+		tResultat:SetCellNull('Dossard', i);
+	end
+	local cmd = 'Select * From Classement_Coureur Where Type_classement = "NATU16" And Pen = "'..sexe..'" Order By Clt';
+	base:TableLoad(tClassement_Coureur, cmd);
+	for i = 0, tClassement_Coureur:GetNbRows() -1 do
+		local pts = tClassement_Coureur:GetCellDouble('Pts', i);
+		local clt = tClassement_Coureur:GetCellInt('Clt', i);
+		local chaine = tostring(pts)..' Pts ('..tostring(clt)..')';
+		local code_coureur = tClassement_Coureur:GetCell('Code_coureur', i);
+		local r = tResultat:GetIndexRow('Code_coureur', code_coureur);
+		if r and r >= 0 then
+			tResultat:SetCell('Groupe', r, "1");
+			tResultat:SetCell('Critere', r, chaine);
+		end
+	end
+
+	tDraw = tResultat:Copy();
+	local filter = '$(Groupe):In("1")';
+	tDraw:Filter(filter, true);
+	local dossard_gr2 = tDraw:GetNbRows();
+	local shuffle = true;
+	BuildTableTirage2(tDraw, 1);
+	tResultat:OrderBy('Point');
+	for i = 0, tResultat:GetNbRows() -1 do
+		if tResultat:GetCellInt('Dossard', i) == 0 then
+			dossard_gr2 = dossard_gr2 + 1 
+			tResultat:SetCell('Dossard', i, dossard_gr2);
+		end
+	end
+end
+
 function BuildTableTirage2(tablex, bib_first)
 	params.tableDossards1 = {};
 	for row = 0, tablex:GetNbRows() -1 do
@@ -893,10 +995,8 @@ function BuildTableTirage2(tablex, bib_first)
 		local r = tResultat:GetIndexRow('Code_coureur', code_coureur);
 		tResultat:SetCell('Dossard', r, dossard);
 		tResultat:SetCell('Rang', r, dossard);
-		-- adv.Alert('dossard mis à jour : '..dossard);
 	end
 end
-
 
 function BuildTableTirage(tablex, rang_tirage, bib_first, set_rang);
 	-- adv.Alert('dans BuildTableTirage avant filtrage, tablex:GetNbRows() = '..tablex:GetNbRows());
@@ -1175,6 +1275,12 @@ function PrintM3()
 
 end
 
+function OnClose()
+	params.course1 = params.course1 or -1;
+	params.course2 = params.course2 or -1;
+	local cmd = 'Update Resultat Set Rang = NULL, Reserve = NULL Where Code_evenement IN('..params.course1..','..params.course2..')';
+	base:Query(cmd);
+end
 function main(params_c)
 	params = params_c;
 	-- adv.Alert('main');
@@ -1198,8 +1304,9 @@ function main(params_c)
 	params.height = display:GetSize().height / 2;
 	params.x = (display:GetSize().width - params.width) / 2;
 	params.y = 200;
+	params.groupe1 = false;
 	
-	script_version = "4.2"; 
+	script_version = "4.3"; 
 	-- vérification de l'existence d'une version plus récente du script.
 	-- Ex de retour : LiveDraw=5.94,Matrices=5.92,TimingReport=4.2,DoubleTirage=3.2,TirageOptions=3.3,TirageER=1.7,ListeMinisterielle=2.3,KandaHarJunior=2.0
 	if app.GetVersion() >= '4.4c' then 		-- début d'implementation de la fonction UpdateRessource
@@ -1238,6 +1345,7 @@ function main(params_c)
 	end
 	params.dossard1 = tResultat:GetCellInt('Dossard', 0);
 	tResultat_Manche = base:GetTable('Resultat_Manche');
+	tClassement_Coureur = base:GetTable('Classement_Coureur');
 	tEpreuve = base:GetTable('Epreuve');
 	base:TableLoad(tEpreuve, 'Select * From Epreuve Where Code_evenement = '..params.code_evenement);
 	tCategorie = base:GetTable('Categorie');
@@ -1353,6 +1461,13 @@ function main(params_c)
 	dlgConfig:GetWindowName('option2'):Append('6. Copie du Rang de départ pour la manche 1');
 
 	dlgConfig:GetWindowName('course1'):SetValue(params.code_evenement);
+	
+	if params.code_niveau ~= 'N_U16' then
+		dlgConfig:GetWindowName('chkgroupe1'):Enable(false);
+	else
+		dlgConfig:GetWindowName('chkgroupe1'):Enable(true);
+	end
+
 	if params.course2 > 0 then
 		dlgConfig:GetWindowName('course2'):SetValue(params.course2);
 		local tEvenement2 = base:TableLoad('Select Nom From Evenement Where Code = '..params.course2);
@@ -1422,6 +1537,18 @@ function main(params_c)
 			option2 = dlgConfig:GetWindowName('option2'):GetValue();
 			ValideOption2(clef1, option1, option2);
 		end, dlgConfig:GetWindowName('option2')); 
+		
+	dlgConfig:Bind(eventType.CHECKBOX, 
+		function(evt) 
+			if dlgConfig:GetWindowName('chkgroupe1'):GetValue() == true then
+				params.groupe1 = true;
+				dlgConfig:GetWindowName('clef1'):SetSelection(3);
+				dlgConfig:GetWindowName('option1'):SetSelection(0);
+				dlgConfig:GetWindowName('option2'):SetSelection(4);
+			end
+		end,
+	dlgConfig:GetWindowName('chkgroupe1'));
+
 
 	dlgConfig:Bind(eventType.MENU, 
 		function(evt) 
@@ -1494,7 +1621,10 @@ function main(params_c)
 			end
 		end
 		
-		if string.find(option1, '1%.') then
+		if params.groupe1 == true then
+			SetFinaleU16(tEpreuve:GetCell('Sexe', 0));
+			base:TableBulkUpdate(tResultat, 'Dossard, Groupe, Critere', 'Resultat');
+		elseif string.find(option1, '1%.') then
 			if not string.find(option2, '6%.') then
 				OnTirageManche1();
 			else
@@ -1561,15 +1691,8 @@ function main(params_c)
 				base:TableBulkUpdate(tResultat, 'Rang, Dossard, Reserve', 'Resultat');
 			end
 		end
-		local cmd = 'Update Resultat Set Rang = NULL Where Code_evenement IN('..params.course1..','..params.course2..')';
-		base:Query(cmd);
 	end
-	if params.doc then params.doc:Delete(); end
-	if params.doc_config then params.doc_config:Delete(); end
-	params.course1 = params.course1 or -1;
-	params.course2 = params.course2 or -1;
-	local cmd = 'Update Resultat Set Reserve = NULL Where Code_evenement IN('..params.course1..','..params.course2..')';
-	base:Query(cmd);
+	OnClose();
 	
 	return true;
 end

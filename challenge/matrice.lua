@@ -2155,7 +2155,7 @@ function Calculer(panel_name, indice_filtrage)		-- fonction de calcul du résult
 		if code_coureur == code_coureur_pour_debug then
 			adv.Alert('---- // Calculer, on est dans le coureur pour debug : '..tMatrice_Ranking:GetCell('Identite', idxcoureur));
 		end
-		if matrice.texteComiteOrigine == 'Oui' and tMatrice_Ranking:GetCell('Comite', idxcoureur) == 'EQ' then
+		if matrice.texteComiteOrigine == 'Oui' and (tMatrice_Ranking:GetCell('Comite', idxcoureur) == 'EQ' or tMatrice_Ranking:GetCell('Comite', idxcoureur) == 'CNE') then
 			local comite = GetComiteOrigine(code_coureur);
 			tMatrice_Ranking:SetCell('Comite', idxcoureur, comite); 
 		end
@@ -2752,7 +2752,30 @@ function OnPrintAnalyse()
 	end
 end
 
+function SetClassementCoureur()
+	tMatrice_Ranking:OrderBy('Clt');
+	local cmd = 'Delete From Classement_Coureur Where Type_classement = "NATU16" And Pen = "'..matrice.comboSexe..'"';
+	base:Query(cmd);
+	for i = 0, tMatrice_Ranking:GetNbRows() -1 do
+		local clt = tMatrice_Ranking:GetCellInt('Clt', i);
+		if clt > 30 then
+			break;
+		end
+		local row = tClassement_Coureur:AddRow()
+		tClassement_Coureur:SetCell('Code_coureur', row, tMatrice_Ranking:GetCell('Code_coureur', i));
+		tClassement_Coureur:SetCell('Type_classement', row, 'NATU16');
+		tClassement_Coureur:SetCell('Code_liste', row, 1);
+		tClassement_Coureur:SetCell('Pts', row, tMatrice_Ranking:GetCellDouble('Pts', i));
+		tClassement_Coureur:SetCell('Clt', row, tMatrice_Ranking:GetCellInt('Clt', i));
+		tClassement_Coureur:SetCell('Pen', row, matrice.comboSexe);
+	end
+	base:TableBulkInsert(tClassement_Coureur);
+end
+
 function OnPrint()
+	if matrice.ecureuil == true then
+		SetClassementCoureur()
+	end
 	if matrice.debug == false then
 		for i = tMatrice_Ranking:GetNbColumns() -1, 0, -1 do
 			local colname = tMatrice_Ranking:GetColumnName(i);
@@ -2954,6 +2977,16 @@ function OnPrint()
 		});
 	end
 	-- report:SetZoom(10)
+end
+
+function CheckEstEcureuil(code_evenement)
+	base:TableLoad(tEpreuve, 'Select * From Epreuve Where Code_evenement = '..code_evenement);
+	for i = 0, tEpreuve:GetNbRows() -1 do
+		if tEpreuve:GetCell('Code_niveau', i) ~= 'N_U16' then
+			matrice.ecureuil = false;
+			break;
+		end
+	end
 end
 
 function LitMatriceCourses(bolcalculer);	-- lecture des courses figurant dans la valeur Evenement_selection de la table Evenement_Matrice
@@ -3194,7 +3227,10 @@ function LitMatriceCourses(bolcalculer);	-- lecture des courses figurant dans la
 			Runs = {}
 			});
 	end
+	matrice.ecureuil = true;
 	for i = 0,  tMatrice_Courses:GetNbRows() -1 do
+		local code_evenement = tMatrice_Courses:GetCell('Code', i);
+		CheckEstEcureuil(code_evenement);
 		if matrice.numTypeCritere < 3 then 
 			if discipline ~= 'CS' then
 				if not string.find(matrice.comboPrendreBloc1, '1%.') then
@@ -3216,7 +3252,7 @@ function LitMatriceCourses(bolcalculer);	-- lecture des courses figurant dans la
 			end
 		end
 	end
-
+	adv.Alert('matrice.ecureuil = '..tostring(matrice.ecureuil));
 	SortTable('<', matrice.discipline, {'Facteur_f'});
 	if matrice.debug == true then
 		adv.Alert("LitMatriceCourses - Snapshot('Matrice_Courses.db3')");
@@ -8740,7 +8776,7 @@ function OnConfiguration(cparams)
 	else
 		return false;
 	end
-	script_version = '2026.19';
+	script_version = '2026.21';
 	-- vérification de l'existence d'une version plus récente du script.
 	-- Ex de retour : LiveDraw=5.94,Matrices=5.92,TimingReport=4.2
 	if app.GetVersion() >= '4.4c' then 		-- début d'implementation de la fonction UpdateRessource
@@ -8804,6 +8840,7 @@ function OnConfiguration(cparams)
 	tResultat_Manche = base:GetTable('Resultat_Manche');
 	tListe = base:GetTable('Liste');
 	tActivite = base:GetTable('Activite');
+	tClassement_Coureur = base:GetTable('Classement_Coureur');
 	
 	local xml_config = app.GetPath()..'/challenge/matrice_config.xml';
 	if not app.FileExists(xml_config) then
@@ -8834,5 +8871,5 @@ function OnConfiguration(cparams)
 	base:TableLoad(tEntite, "Select * From Entite Where Code In('FFS', 'FIS') Order By Code DESC");
 	base:TableLoad(tActivite, "Select * From Activite Where Code In('ALP')");
 	CreateTablesCombo();
-	AffichedlgConfiguration()
+	AffichedlgConfiguration();
 end
