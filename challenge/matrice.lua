@@ -3359,18 +3359,6 @@ function CreateTypeClassement()
 end
 
 function LitMatrice(dialogue)	-- lecture des variables et affectation des valeurs dans les contrôles
-	local cmd = 'Select * from EpreuveEvenement_Challenge Where Code_evenement = '..matrice.code_evenement;
-	tEpreuveEvenement_Challenge	= base:TableLoad(cmd);
-	if tEpreuveEvenement_Challenge:GetNbRows() > 0 then
-		local chaine = '';
-		local separateur = '';
-		for i = 0, tEpreuveEvenement_Challenge:GetNbRows() - 1 do
-			chaine = chaine ..separateur..tEpreuveEvenement_Challenge:GetCellInt('Ev_Code', i);
-			separateur = ',';
-		end
-		-- on fait un replace de Evenement_selection dans la table Evenement_Matrice
-		AddRowEvenement_Matrice('Evenement_selection', chaine);
-	end
 	matrice.configFiltre = 1;
 	matrice.numTypeCritere = 0;
 	-- on charge toutes les lignes de la table Evenement_Matrice pour le matrice.code_evenement donné
@@ -8776,7 +8764,7 @@ function OnConfiguration(cparams)
 	else
 		return false;
 	end
-	script_version = '2026.21';
+	script_version = '2026.22';
 	-- vérification de l'existence d'une version plus récente du script.
 	-- Ex de retour : LiveDraw=5.94,Matrices=5.92,TimingReport=4.2
 	if app.GetVersion() >= '4.4c' then 		-- début d'implementation de la fonction UpdateRessource
@@ -8841,6 +8829,27 @@ function OnConfiguration(cparams)
 	tListe = base:GetTable('Liste');
 	tActivite = base:GetTable('Activite');
 	tClassement_Coureur = base:GetTable('Classement_Coureur');
+
+	local cmd = 'Select * from EpreuveEvenement_Challenge Where Code_evenement = '..matrice.code_evenement;
+	tEpreuveEvenement_Challenge	= base:TableLoad(cmd);
+	if tEpreuveEvenement_Challenge:GetNbRows() > 0 then
+		local chaine = '';
+		local separateur = '';
+		for i = 0, tEpreuveEvenement_Challenge:GetNbRows() - 1 do
+			chaine = chaine ..separateur..tEpreuveEvenement_Challenge:GetCellInt('Ev_Code', i);
+			separateur = ',';
+		end
+		-- on fait un replace de Evenement_selection dans la table Evenement_Matrice
+		AddRowEvenement_Matrice('Evenement_selection', chaine);
+	else
+		local cmd = 'DELETE from Evenement_Matrice where Code_evenement = '..matrice.code_evenement..' And Cle = "Evenement_selection"';
+		base:Query(cmd);
+		matrice.Evenement_selection = '-1';
+		if tMatrice_Courses then
+			tMatrice_Courses:RemoveAllRows();
+		end
+	end
+
 	
 	local xml_config = app.GetPath()..'/challenge/matrice_config.xml';
 	if not app.FileExists(xml_config) then

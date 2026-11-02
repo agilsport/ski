@@ -393,29 +393,28 @@ function Eval(e1, e2)
 end
 
 function Interrogation()
-	do return end
-	params = params or {};
-	local msg = "Après 20 années de bénévolat et une grande implication"..
-				"\npersonnelle, certains à la FFS ont décidé de me blacklister."..
-				"\nVous allez utiliser un de mes développements mis gracieusement"..
-				"\nà la disposition de la communauté mais celui-ci ne sera plus maintenu."..
-				"\nCeux parmi les outils que j'ai développés qui sont utilisés par"..
-				"\nles coordonnateurs des courses FIS et leurs chronométreurs"..
-				"\nne sont pas concernés par ce coup de colère."..
-				"\nVous pourrez peut-être obtenir des explications auprès"..
-				"\ndu Directeur Général de la FFS car moi, je n'en ai reçu aucune."..
-				"\nPhilippe Guérindon.";
-	if tEvenement then
-		if tEvenement:GetCell('Code_entite', 0) == 'FFS' then
-			if tEvenement:GetCell('Code_activite', 0) == 'ALP' or tEvenement:GetCell('Code_activite', 0) == 'CHA-CMB' then
-				app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
-			end
-		end
-	elseif params.code_entite and params.code_entite == 'FFS' then
-		app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
-	else
-		app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
-	end
+	-- params = params or {};
+	-- local msg = "Après 20 années de bénévolat et une grande implication"..
+				-- "\npersonnelle, certains à la FFS ont décidé de me blacklister."..
+				-- "\nVous allez utiliser un de mes développements mis gracieusement"..
+				-- "\nà la disposition de la communauté mais celui-ci ne sera plus maintenu."..
+				-- "\nCeux parmi les outils que j'ai développés qui sont utilisés par"..
+				-- "\nles coordonnateurs des courses FIS et leurs chronométreurs"..
+				-- "\nne sont pas concernés par ce coup de colère."..
+				-- "\nVous pourrez peut-être obtenir des explications auprès"..
+				-- "\ndu Directeur Général de la FFS car moi, je n'en ai reçu aucune."..
+				-- "\nPhilippe Guérindon.";
+	-- if tEvenement then
+		-- if tEvenement:GetCell('Code_entite', 0) == 'FFS' then
+			-- if tEvenement:GetCell('Code_activite', 0) == 'ALP' or tEvenement:GetCell('Code_activite', 0) == 'CHA-CMB' then
+				-- app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
+			-- end
+		-- end
+	-- elseif params.code_entite and params.code_entite == 'FFS' then
+		-- app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
+	-- else
+		-- app.GetAuiFrame():MessageBox(msg, "Interrogation personnelle", msgBoxStyle.OK + msgBoxStyle.ICON_WARNING);
+	-- end
 	return;
 end
 

@@ -243,8 +243,8 @@ function AffichagedlgConfiguration()
 	dlgConfig:GetWindowName('combo_discipline'):Append("technique");
 	dlgConfig:GetWindowName('combo_discipline'):Append("vitesse");
 	dlgConfig:GetWindowName('combo_discipline'):SetSelection(0);
-	for row = 0, Liste:GetNbRows() -1 do
-		dlgConfig:GetWindowName('comboListe'):Append(Liste:GetCell('Code_liste', row));
+	for row = 0, tListe:GetNbRows() -1 do
+		dlgConfig:GetWindowName('comboListe'):Append(tListe:GetCell('Code_liste', row));
 	end
 	dlgConfig:GetWindowName('comboListe'):SetSelection(0);
 	dlgConfig:GetWindowName('clt_mini'):SetValue(1);
@@ -267,8 +267,8 @@ function AffichagedlgConfiguration()
 	-- Bind
 	tbedit1:Bind(eventType.MENU, 
 		function(evt) 
-			coureurListe.comboListe = Liste:GetCellInt('Code_liste', dlgConfig:GetWindowName('comboListe'):GetSelection());
-			coureurListe.saison = Liste:GetCellInt('Seasoncode', dlgConfig:GetWindowName('comboListe'):GetSelection());
+			coureurListe.comboListe = tListe:GetCellInt('Code_liste', dlgConfig:GetWindowName('comboListe'):GetSelection());
+			coureurListe.saison = tListe:GetCellInt('Seasoncode', dlgConfig:GetWindowName('comboListe'):GetSelection());
 			coureurListe.clt_mini = tonumber(dlgConfig:GetWindowName('clt_mini'):GetValue()) or 0;
 			coureurListe.clt_maxi = tonumber(dlgConfig:GetWindowName('clt_maxi'):GetValue()) or 0;
 			coureurListe.discipline = dlgConfig:GetWindowName('combo_discipline'):GetValue();
@@ -285,8 +285,8 @@ function AffichagedlgConfiguration()
 		end, btnRetour);
 	dlgConfig:Bind(eventType.COMBOBOX, 
 		function(evt)
-			coureurListe.comboListe = Liste:GetCellInt('Code_liste', dlgConfig:GetWindowName('comboListe'):GetSelection());
-			coureurListe.saison = Liste:GetCellInt('Seasoncode', dlgConfig:GetWindowName('comboListe'):GetSelection());
+			coureurListe.comboListe = tListe:GetCellInt('Code_liste', dlgConfig:GetWindowName('comboListe'):GetSelection());
+			coureurListe.saison = tListe:GetCellInt('Seasoncode', dlgConfig:GetWindowName('comboListe'):GetSelection());
 		end, 
 		dlgConfig:GetWindowName('comboListe'))
 		
@@ -328,9 +328,9 @@ function main(cparams)
 	coureurListe.dlgPosit.y = (display:GetSize().height - coureurListe.dlgPosit.height) / 3;
 	coureurListe.debug = false;
 	base = sqlBase.Clone();
-	Liste = base:GetTable('Liste');
+	tListe = base:GetTable('Liste');
 	local cmd = "SELECT * FROM Liste WHERE Type_classement = 'IAU' ORDER BY Seasoncode DESC, Code_liste DESC";
-	base:TableLoad(Liste, cmd);
+	base:TableLoad(tListe, cmd);
 	tSexe = {"'F'", "'M'", "'F','M'"};
 	wnd.GetParentFrame():Bind(eventType.CURL, OnCurlReturn);
 	coureurListe.standalone = false;

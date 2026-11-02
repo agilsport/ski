@@ -567,6 +567,7 @@ function OnSaisieDlg1()
 	
 	dlgPage1:GetWindowName("mode"):Append('Réel');
 	dlgPage1:GetWindowName("mode"):Append('Test');
+	dlgPage1:GetWindowName("mode"):Append('Sans objet pour le système B');
 	dlgPage1:GetWindowName("mode"):SetSelection(0);
 
 	for i = 1, params.nb_manche do
@@ -623,8 +624,10 @@ function OnSaisieDlg1()
 				tbh:EnableTool(btnVisu:GetId(), false);
 			end
 			if calculation_id:len() > 0 then
+				dlgPage1:GetWindowName('mode'):SetSelection(2);
 				dlgPage1:GetWindowName('mode'):Enable(false);
 			else
+				dlgPage1:GetWindowName('mode'):SetSelection(0);
 				dlgPage1:GetWindowName('mode'):Enable(true);
 			end
 		end,  
@@ -861,7 +864,7 @@ function main(params_c)
 	params.code_manche = 1;
 	params.nb_manche = 1;
 	params.fmt = "%2h:%2m:%2s.%3f";
-	script_version = "2027.06"; 
+	script_version = "2027.07"; 
 	indice_return = 16;
 	local url = 'https://agilsport.fr/bta_alpin/versionsPG.txt'
 	version = curl.AsyncGET(wnd.GetParentFrame(), url);
