@@ -1,5 +1,4 @@
 -- LIVE Draw par Philippe Guérindon
--- LIVE Draw par Philippe Guérindon
 -- avec chaine = "3rd FIS points list 2026/27"
 -- local num, year = string.match(chaine, "^(%d+)%a+%s+FIS points list%s+%d+/(%d+)")
 -- donne : num = 3, year = 27
@@ -1903,12 +1902,14 @@ function CommandSendList(bolSendDrawOrder)
 		local ecsl_overall_rank = '';
 		local winner_points = tDraw:GetCell('Winner_CC', i);
 		local winner_rank = '';
-		local fis_pts = tDraw:GetCellDouble('FIS_pts', i, -1);
-		local fis_clt = tDraw:GetCellInt('FIS_clt', i);
-		if fis_pts < 0 then 
+		local fis_pts = tDraw:GetCell('FIS_pts', i);
+		local fis_clt = tDraw:GetCellInt('FIS_clt', i, -1);
+		if fis_clt < 0 then 
 			fis_pts = ''; 
 			fis_clt = '';
 		end
+		fis_clt = tostring(fis_clt);
+		-- fis_pts = string.gsub(fis_pts, ',', '%.');
 		if draw.finale_ce == 'Non' or draw.finale_ce == 'No' then
 			if tDraw:GetCellInt('WCSL_rank', i) > config.clt_WCSL then
 				wcsl_points = '';
@@ -2328,7 +2329,7 @@ function OnSupprimerCoureur(code_coureur, rang_tirage_selected)
 end
 
 function OnAjouterCoureur()
-	local fiscode = dlgTableau:GetWindowName('code'):GetValue();
+	local fiscode = tCoureur:GetCell('Code_coureur', draw.search_row);
 	if not draw.trouve_coureur_liste then
 		local msg = traduction(draw.language, 'Le coureur ne figure pas sur la liste ')..draw.code_liste..'\n'..
 					traduction(draw.language, "Voulez-vous l'ajouter tout de même ?");
@@ -2343,24 +2344,14 @@ function OnAjouterCoureur()
 	local point, clt, pts_SG, rank_SG = GetRank(fiscode);
 	
 	local groupe = tonumber(dlgTableau:GetWindowName('groupe'):GetValue()) or 9;
-	local nom = dlgTableau:GetWindowName('nom'):GetValue();
-	local prenom = dlgTableau:GetWindowName('prenom'):GetValue();
-	local sexe = draw.sexe;
 	local an = tonumber(dlgTableau:GetWindowName('an'):GetValue()) or 0;
+	local nom = tCoureur:GetCell('Nom', draw.search_row);
+	local prenom = tCoureur:GetCell('Prenom', draw.search_row);
+	local sexe = draw.sexe;
 	local categ = GetCateg(an);
-	local nation = '';
-	local comite = '';
-	local club = '';
-	if dlgTableau:GetWindowName('nation') then
-		nation = dlgTableau:GetWindowName('nation'):GetValue();
-	end
-	if dlgTableau:GetWindowName('comite') then
-		comite = dlgTableau:GetWindowName('comite'):GetValue();
-	end
-	if dlgTableau:GetWindowName('club') then
-		club = dlgTableau:GetWindowName('club'):GetValue();
-	end
-	local modif_manuel = nil;
+	local nation = tCoureur:GetCell('Code_nation', draw.search_row);
+	local comite = tCoureur:GetCell('Code_comite', draw.search_row);
+	local club = tCoureur:GetCell('Club', draw.search_row);
 	
 	local r = tDraw:GetIndexRow('Code_coureur', fiscode);
 	if r < 0 then		-- on ajoute le coureur dans la table source
@@ -2452,8 +2443,6 @@ function OnAjouterCoureur()
 	tResultat:SetCell('Comite', row, comite);
 	tResultat:SetCell('Club', row, club);
 	tResultat:SetCell('Groupe', row, 'CF');
-
-	tResultat:SetCell('Modif_manuel', row, modif_manuel);
 	base:TableInsert(tResultat, row);
 	
 	row = tResultat_Info_Tirage:AddRow();
@@ -2522,8 +2511,10 @@ function OnAjouterCoureur()
 	dlgTableau:GetWindowName('nation'):SetValue('');
 	dlgTableau:GetWindowName('points'):SetValue('');
 	dlgTableau:GetWindowName('classement'):SetValue('');
-	if config.script_level ~= 4 then
+	if dlgTableau:GetWindowName('comite') then
 		dlgTableau:GetWindowName('comite'):SetValue('');
+	end
+	if dlgTableau:GetWindowName('club') then
 		dlgTableau:GetWindowName('club'):SetValue('');
 	end
 end
@@ -2639,7 +2630,6 @@ end
 function OnCellSelected(evt)
 	local row = evt:GetRow();
 	local col = evt:GetCol();
-	draw.row_selected = row;
 	local t = grid_tableau:GetTable();
 	local colName = t:GetColumnName(t:GetVisibleColumnsIndex(col));
 	local code_coureur = t:GetCell('Code_coureur', row);
@@ -4516,6 +4506,7 @@ function ValidetDraw(row_epreuve)
 end
 
 function OnAutoCompleteSearch(evt)
+	draw.search_row = -1;
 	local str = evt:GetString();
 	if config.script_level == 4  then
 		local ok = true;
@@ -4542,8 +4533,9 @@ function OnAutoCompleteSearch(evt)
 		dlgTableau:GetWindowName('nation'):SetValue('');
 		dlgTableau:GetWindowName('points'):SetValue('');
 		dlgTableau:GetWindowName('classement'):SetValue('');
-		autoCompleteFrame:Hide();
+		autoCompletePopup:Hide();
 	else
+		autoCompletePopup:SetSearching(true);
 		local cmd = "SELECT * From Coureur Where Sexe = '"..draw.sexe.."' " ;
 		if tonumber(str) then
 			-- par n° licence
@@ -4562,17 +4554,16 @@ function OnAutoCompleteSearch(evt)
 		base:TableLoad(tCoureur, cmd);
 		tCoureur:SetVisibleColumns("Code_coureur, Nom, Prenom, Code_nation");
 	
-		autoCompleteFrame:SetSearching(true);
-	
-		autoCompleteFrame:SetTable(tCoureur, 'Nom');
-		autoCompleteFrame:ShowBest();
+		autoCompletePopup:SetTable(tCoureur, 'Nom');
+		autoCompletePopup:ShowBest();
 
-		autoCompleteFrame:SetSearching(false);
+		autoCompletePopup:SetSearching(false);
 	end
 end
 
 function OnAutoCompleteSelection(evt)
 	local row = evt:GetInt();
+	draw.search_row = row;
 	local code_coureur = tCoureur:GetCell('Code_coureur', row);
 	dlgTableau:GetWindowName('code'):SetValue(code_coureur)
 	dlgTableau:GetWindowName('prenom'):SetValue(tCoureur:GetCell('Prenom', row));
@@ -4587,7 +4578,6 @@ function OnAutoCompleteSelection(evt)
 		dlgTableau:GetWindowName('points'):SetValue(pts);
 		dlgTableau:GetWindowName('classement'):SetValue(rank);
 	end
-	dlgTableau:SetFocus();
 end
 
 function OnAfficheTableau()
@@ -4929,11 +4919,11 @@ function OnAfficheTableau()
 	searchctrl = dlgTableau:GetWindowName('nom');
 	if searchctrl ~= nil then
 		searchctrl:SetDescriptiveText(traduction(draw.language, 'recherche par Nom, Prénom ou Code FIS'));
-		autoCompleteFrame = wnd.CreateAutoCompleteFrame({
+		autoCompletePopup = wnd.CreateAutoCompletePopup({
 			parent = searchctrl, 
-			label = "AutoCompleteFrame - Test", 
+			label = "autoCompletePopup", 
 		});
-		autoCompleteFrame:Bind(eventType.AUTOCOMPLETE_SEARCH, OnAutoCompleteSearch);
+		autoCompletePopup:Bind(eventType.AUTOCOMPLETE_SEARCH, OnAutoCompleteSearch);
 		searchctrl:Bind(eventType.AUTOCOMPLETE_SELECTION, OnAutoCompleteSelection);
 	end
 
@@ -4974,17 +4964,7 @@ function OnAfficheTableau()
 				dlgTableau:GetWindowName('classement'):SetValue('');
 				return;
 			end
-
-			for i = 0, tDraw:GetNbRows() -1 do
-				tDraw:SetCellNull('Rang_tirage', i);
-				tDraw:SetCellNull('Groupe_tirage', i);
-				tDraw:SetCellNull('Dossard', i);
-				tDraw:SetCellNull('Reserve', i);
-			end
-			RefreshGrid();
-			if dlgTableau:GetWindowName('code'):GetValue():len() > 3 then
-				OnAjouterCoureur();
-			end
+			OnAjouterCoureur();
 		end
 		, dlgTableau:GetWindowName('ajouter'));
 		
@@ -5099,7 +5079,7 @@ function OnAffichedlgConfig()
 	SetLabelConfig();
 	local message = app.GetAuiMessage();
 	dlgConfig:GetWindowName('codex'):SetValue(draw.codex);
-	dlgConfig:GetWindowName('fis_hostname'):SetValue('live.fisski.com');
+	dlgConfig:GetWindowName('fis_hostname'):SetValue(draw.hostname);
 	dlgConfig:GetWindowName('fis_port'):SetValue(config.port);
 	dlgConfig:GetWindowName('fis_pwd'):SetValue(draw.pwd);
 	dlgConfig:GetWindowName('language'):Clear();
@@ -5256,14 +5236,16 @@ function main(params_c)
 	config.height = display:GetSize().height - 50;
 	config.x = 0;
 	config.y = 0;
-	script_version = "2027.02"; 
+	script_version = "2027.03"; 
 	-- Ouverture Document XML 
 	draw.finale_ce = 'Non';
 	config.doc = app.GetXML();
 	config.docRoot = config.doc:GetRoot();
 	nodelivedraw = config.doc:FindFirst('main/livedraw');
 	if not nodelivedraw then
+		draw.hostname = 'livedata.fis-ski.com';
 		nodelivedraw = xmlNode.Create(config.docRoot, xmlType.ELEMENT_NODE, "livedraw");
+		nodelivedraw:AddAttribute('hostname', draw.hostname);
 		nodelivedraw:AddAttribute('port', config.port);
 		nodelivedraw:AddAttribute('pwd', '');
 		nodelivedraw:AddAttribute('language', 'fr');
@@ -5271,6 +5253,7 @@ function main(params_c)
 		nodelivedraw:AddAttribute('Finale_ce_'..draw.code_evenement, 'Non');
 		draw.finale_ce = 'Non';
 	else
+		draw.hostname = nodelivedraw:GetAttribute('hostname', 'livedata.fis-ski.com')
 		draw.sequence_send = tonumber(nodelivedraw:GetAttribute('send', 0)) or 0;;
 		draw.sequence_ack = tonumber(nodelivedraw:GetAttribute('ack', 0)) or 0;
 		draw.sequence_last_send = draw.sequence_send;
@@ -5313,7 +5296,7 @@ function main(params_c)
 		app.LaunchDefaultEditor('./'..alire);
 	end
 	draw.paiement = true;
-	draw.hostname = 'live.fisski.com';
+	draw.hostname = 'livedata.fis-ski.com';
 	draw.method = 'socket';
 	draw.ajouter_code = '';
 	draw.debug = 0;

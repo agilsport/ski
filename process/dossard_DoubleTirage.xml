@@ -2,6 +2,24 @@
 <!-- Matrice Individuelle PG -->
 <!-- <background mode="gradient_line_vert" color_start="white" color_end="ltgray" /> -->
 <root title="Double Tirage au sort des dossards">
+	 <panel name="config">
+		<!-- <wnd name="statictext" style="ALIGN_RIGHT" /> -->
+		<wnd name="statictext" style="ALIGN_RIGHT" />
+		<padding all="2px"/>
+		<col value="1"/>
+		<row value="30px"/>
+		<matrix row="auto">
+		  <col value="1,3,1"/>
+		  <row value="20px"/>
+		  <padding all="5px"/>
+		  <textctrl row="150px" col_start="2" style="TE_CENTER|TE_READONLY|TE_MULTILINE" name="race_name"><font size="10" weight="bold"/>
+			<background mode="solid" color="ltgray"/>
+		  </textctrl>
+		  <row value="20px"/>
+		   <toolbar row="auto" col_start="1" col_end="0" name="tbconfig" style="TB_FLAT|TB_HORIZONTAL|TB_TEXT"/>
+		</matrix>
+	  </panel>
+
 	<panel id="print">
 		<lua>dofile('./interface/adv.lua'); dofile('./edition/functionPG.lua'); tableDossards1 = params.tableDossards1 or {}; tableDossards2 = params.tableDossards2 or {}; params.Draw = params.Draw or 0; params.NbGroupe1 = params.NbGroupe1 or 0; params.NC = params.NC or 0; Entite = params.Entite or 'FFS';</lua>
 		<lua>dofile('./edition/traductionPG.lua');</lua>

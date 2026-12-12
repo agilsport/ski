@@ -343,7 +343,7 @@ function main(params_c)
 	tEvenement = base:GetTable('Evenement');
 	base:TableLoad(tEvenement, 'Select * From Evenement Where Code = '..params.code_evenement);
 	Interrogation();
-	script_version = "4.01"; 
+	script_version = "4.03"; 
 	-- vérification de l'existence d'une version plus récente du script.
 	-- Ex de retour : LiveDraw=5.94,Matrices=5.92,TimingReport=4.2,DoubleTirage=3.2,TirageOptions=3.3,TirageER=1.7,ListeMinisterielle=2.3,KandaHarJunior=2.0
 	if app.GetVersion() >= '4.4c' then 
@@ -405,7 +405,7 @@ function main(params_c)
 		});
 	
 	dlgConfig:LoadTemplateXML({ 
-		xml = './process/verification_competition.xml',
+		xml = './process/dossard_DoubleTirage.xml',
 		node_name = 'root/panel', 
 		node_attr = 'name',
 		node_value = 'config'
